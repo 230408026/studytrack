@@ -1,0 +1,23 @@
+{
+  "name": "studytrack-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Express REST API for StudyTrack (CMP309 final project)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node seed.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3"
+  }
+}
