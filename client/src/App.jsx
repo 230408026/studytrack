@@ -5,6 +5,9 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Courses from './pages/Courses.jsx';
+import Tasks from './pages/Tasks.jsx';
+import TaskForm from './pages/TaskForm.jsx';
 import Statistics from './pages/Statistics.jsx';
 import NotFound from './pages/NotFound.jsx';
 
@@ -20,6 +23,10 @@ export default function App() {
             <Route element={<Layout />}>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/courses" element={<Courses />} />
+              <Route path="/tasks" element={<Tasks />} />
+              <Route path="/tasks/new" element={<TaskForm />} />
+              <Route path="/tasks/:id/edit" element={<TaskForm />} />
               <Route path="/statistics" element={<Statistics />} />
             </Route>
           </Route>
