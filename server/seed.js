@@ -16,7 +16,7 @@ function localDate(offsetDays = 0) {
 }
 
 const now = new Date().toISOString();
-const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
 
 const reset = db.transaction(() => {
   db.exec('DELETE FROM tasks; DELETE FROM courses; DELETE FROM users;');
