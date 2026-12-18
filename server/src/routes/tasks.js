@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import db from '../db.js';
 import { HttpError } from '../errors.js';
+import { rateLimit } from '../rateLimit.js';
 import {
   TASK_PRIORITIES,
   TASK_STATUSES,
@@ -10,6 +11,9 @@ import {
 } from '../validate.js';
 
 const router = Router();
+const tasksLimiter = rateLimit({ scope: 'tasks', max: 180 });
+
+router.use(tasksLimiter);
 
 const TASK_SELECT = `
   SELECT t.id, t.title, t.type, t.due_date, t.priority, t.status, t.notes,

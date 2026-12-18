@@ -14,13 +14,16 @@ const BCRYPT_ROUNDS = 12;
 const DUMMY_HASH = bcrypt.hashSync('studytrack-dummy-password', BCRYPT_ROUNDS);
 
 const registerLimiter = rateLimit({
+  scope: 'auth:register',
   max: 20,
   message: 'Too many registration attempts. Please try again later.',
 });
 const loginLimiter = rateLimit({
+  scope: 'auth:login',
   max: 20,
   message: 'Too many login attempts. Please try again later.',
 });
+const meLimiter = rateLimit({ scope: 'auth:me', max: 120 });
 
 router.post('/register', registerLimiter, async (req, res) => {
   const { name, email, password } = validateRegister(req.body);
@@ -60,7 +63,7 @@ router.post('/login', loginLimiter, async (req, res) => {
   res.json({ token: signToken(row), user: publicUser(row) });
 });
 
-router.get('/me', requireAuth, (req, res) => {
+router.get('/me', meLimiter, requireAuth, (req, res) => {
   res.json({ user: publicUser(req.user) });
 });
 

@@ -3,6 +3,7 @@ import cors from 'cors';
 import { assertServerConfig, CLIENT_ORIGIN, PORT } from './config.js';
 import { requireAuth } from './auth.js';
 import { HttpError } from './errors.js';
+import { rateLimit } from './rateLimit.js';
 import authRoutes from './routes/auth.js';
 import courseRoutes from './routes/courses.js';
 import taskRoutes from './routes/tasks.js';
@@ -22,7 +23,9 @@ app.use((req, res, next) => {
 app.use(cors({ origin: CLIENT_ORIGIN }));
 app.use(express.json({ limit: '100kb' }));
 
-app.get('/api/health', (req, res) => {
+const healthLimiter = rateLimit({ scope: 'health', max: 120 });
+
+app.get('/api/health', healthLimiter, (req, res) => {
   res.json({ ok: true });
 });
 

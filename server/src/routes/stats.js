@@ -1,7 +1,11 @@
 import { Router } from 'express';
 import db from '../db.js';
+import { rateLimit } from '../rateLimit.js';
 
 const router = Router();
+const statsLimiter = rateLimit({ scope: 'stats', max: 120 });
+
+router.use(statsLimiter);
 
 function localDateString(date) {
   const year = date.getFullYear();

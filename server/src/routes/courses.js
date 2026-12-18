@@ -1,9 +1,13 @@
 import { Router } from 'express';
 import db from '../db.js';
 import { HttpError } from '../errors.js';
+import { rateLimit } from '../rateLimit.js';
 import { parseId, validateCourse } from '../validate.js';
 
 const router = Router();
+const coursesLimiter = rateLimit({ scope: 'courses', max: 120 });
+
+router.use(coursesLimiter);
 
 const selectCourse = db.prepare(`
   SELECT c.id, c.code, c.name, c.color, c.created_at,

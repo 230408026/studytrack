@@ -1,6 +1,14 @@
 // Small in-memory fixed-window rate limiter for a single local server.
-// It keeps its counters per IP in memory, so they reset when the process restarts.
-export function rateLimit({ windowMs = 10 * 60 * 1000, max = 20, message = 'Too many requests. Please try again later.' } = {}) {
+// Each limiter instance has its own counter map; keys include a scope, the
+// client IP and (by default) the HTTP method so different APIs do not share
+// one bucket. Counters reset when the process restarts.
+export function rateLimit({
+  scope = 'api',
+  windowMs = 10 * 60 * 1000,
+  max = 120,
+  message = 'Too many requests. Please try again later.',
+  perMethod = true,
+} = {}) {
   const hits = new Map();
 
   return function rateLimitMiddleware(req, res, next) {
@@ -13,7 +21,9 @@ export function rateLimit({ windowMs = 10 * 60 * 1000, max = 20, message = 'Too 
       }
     }
 
-    const key = req.ip || req.socket?.remoteAddress || 'unknown';
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const key = perMethod ? `${scope}:${ip}:${req.method}` : `${scope}:${ip}`;
+
     let entry = hits.get(key);
     if (!entry || entry.resetAt <= now) {
       entry = { count: 0, resetAt: now + windowMs };
