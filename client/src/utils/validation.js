@@ -22,6 +22,9 @@ export function validateLoginForm({ email, password }) {
   else if (!EMAIL_RE.test(email.trim())) errors.email = 'Enter a valid email address';
 
   if (!password) errors.password = 'Password is required';
+  else if (new TextEncoder().encode(password).length > 72) {
+    errors.password = 'Password must be at most 72 bytes';
+  }
 
   return errors;
 }
@@ -38,7 +41,7 @@ export function validateRegisterForm({ name, email, password }) {
   else if (!EMAIL_RE.test(email.trim())) errors.email = 'Enter a valid email address';
 
   if (!password) errors.password = 'Password is required';
-  else if (password.length < 6) errors.password = 'Password must be at least 6 characters';
+  else if (password.length < 8) errors.password = 'Password must be at least 8 characters';
   else if (new TextEncoder().encode(password).length > 72) {
     errors.password = 'Password must be at most 72 bytes';
   }

@@ -8,7 +8,8 @@ export function publicUser(row) {
 }
 
 export function signToken(user) {
-  return jwt.sign({ sub: String(user.id), email: user.email }, JWT_SECRET, {
+  // Keep the payload minimal: the token only identifies the user by id.
+  return jwt.sign({ sub: String(user.id) }, JWT_SECRET, {
     algorithm: 'HS256',
     expiresIn: JWT_EXPIRES_IN,
   });

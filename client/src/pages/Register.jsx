@@ -122,7 +122,7 @@ export default function Register() {
               name="password"
               type="password"
               className={`input${errors.password ? ' has-error' : ''}`}
-              placeholder="At least 6 characters"
+              placeholder="At least 8 characters"
               value={values.password}
               onChange={handleChange}
               autoComplete="new-password"

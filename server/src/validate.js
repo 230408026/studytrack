@@ -56,8 +56,8 @@ export function validateRegister(body) {
 
   if (typeof data.password !== 'string' || data.password.length === 0) fail('Password is required');
   const bytes = Buffer.byteLength(data.password, 'utf8');
-  if (data.password.length < 6 || bytes > 72) {
-    fail('Password must be at least 6 characters and at most 72 bytes');
+  if (data.password.length < 8 || bytes > 72) {
+    fail('Password must be at least 8 characters and at most 72 bytes');
   }
 
   return { name, email, password: data.password };
@@ -71,6 +71,7 @@ export function validateLogin(body) {
   if (!EMAIL_RE.test(email) || email.length > 120) fail('Enter a valid email address');
 
   if (typeof data.password !== 'string' || data.password.length === 0) fail('Password is required');
+  if (Buffer.byteLength(data.password, 'utf8') > 72) fail('Password must be at most 72 bytes');
 
   return { email, password: data.password };
 }

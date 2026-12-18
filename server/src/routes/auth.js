@@ -3,12 +3,26 @@ import bcrypt from 'bcrypt';
 import db from '../db.js';
 import { HttpError } from '../errors.js';
 import { publicUser, requireAuth, signToken } from '../auth.js';
+import { rateLimit } from '../rateLimit.js';
 import { validateLogin, validateRegister } from '../validate.js';
 
 const router = Router();
-const BCRYPT_ROUNDS = 10;
+const BCRYPT_ROUNDS = 12;
 
-router.post('/register', async (req, res) => {
+// Used for unknown emails so login takes roughly the same time whether or not
+// an account with that email exists.
+const DUMMY_HASH = bcrypt.hashSync('studytrack-dummy-password', BCRYPT_ROUNDS);
+
+const registerLimiter = rateLimit({
+  max: 20,
+  message: 'Too many registration attempts. Please try again later.',
+});
+const loginLimiter = rateLimit({
+  max: 20,
+  message: 'Too many login attempts. Please try again later.',
+});
+
+router.post('/register', registerLimiter, async (req, res) => {
   const { name, email, password } = validateRegister(req.body);
 
   const existing = db.prepare('SELECT id FROM users WHERE email = ? COLLATE NOCASE').get(email);
@@ -34,12 +48,12 @@ router.post('/register', async (req, res) => {
   res.status(201).json({ token: signToken(user), user: publicUser(user) });
 });
 
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   const { email, password } = validateLogin(req.body);
 
   const row = db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE').get(email);
-  const ok = row ? await bcrypt.compare(password, row.password_hash) : false;
-  if (!ok) {
+  const passwordMatches = await bcrypt.compare(password, row ? row.password_hash : DUMMY_HASH);
+  if (!row || !passwordMatches) {
     throw new HttpError(401, 'Invalid email or password');
   }
 
