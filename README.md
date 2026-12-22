@@ -79,6 +79,7 @@ studytrack/
 │     ├─ db.js           SQLite connection and schema
 │     ├─ auth.js         JWT sign / verify and requireAuth middleware
 │     ├─ errors.js       HttpError helper
+│     ├─ rateLimit.js    in-memory IP and account rate limiting
 │     ├─ validate.js     request validation
 │     └─ routes/         auth.js, courses.js, tasks.js, stats.js
 ├─ docs/screenshots/
@@ -256,17 +257,17 @@ A task object returned by the API includes its course:
 
 ### Rate limits
 
-Every API group has its own in-memory counter, keyed by client IP and HTTP method. A request over the limit gets `429 { "error": "..." }` with a `Retry-After` header.
+Every API group has its own in-memory counter, keyed by client IP and HTTP method. Login and authenticated endpoints also enforce an account-based counter (by normalized email on `POST /api/auth/login` and by user id on authenticated routes). A request over either limit gets `429 { "error": "..." }` with a `Retry-After` header.
 
-| API | Limit per IP and HTTP method | Window |
-| --- | --- | --- |
-| `POST /api/auth/register` | 20 requests | 10 minutes |
-| `POST /api/auth/login` | 20 requests | 10 minutes |
-| `GET /api/auth/me` | 120 requests | 10 minutes |
-| `/api/courses` (`GET`, `POST`, `PUT`, `DELETE` each) | 120 requests | 10 minutes |
-| `/api/tasks` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE` each) | 180 requests | 10 minutes |
-| `/api/stats` | 120 requests | 10 minutes |
-| `/api/health` | 120 requests | 10 minutes |
+| API | Limit per IP and HTTP method | Limit per account and HTTP method | Window |
+| --- | --- | --- | --- |
+| `POST /api/auth/register` | 20 requests | – | 10 minutes |
+| `POST /api/auth/login` | 20 requests | 10 requests (by email) | 10 minutes |
+| `GET /api/auth/me` | 120 requests | 120 requests (by user) | 10 minutes |
+| `/api/courses` (`GET`, `POST`, `PUT`, `DELETE` each) | 120 requests | 120 requests (by user) | 10 minutes |
+| `/api/tasks` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE` each) | 180 requests | 180 requests (by user) | 10 minutes |
+| `/api/stats` | 120 requests | 120 requests (by user) | 10 minutes |
+| `/api/health` | 120 requests | – | 10 minutes |
 
 Example request:
 
@@ -306,7 +307,7 @@ tasks   (id, user_id, course_id, title, type, due_date, priority, status, notes,
 - **Auth session:** `AuthContext` keeps the user and token, stores the token in `localStorage` (key `studytrack_token`) so a refresh does not log out, and calls `GET /api/auth/me` on load. The key is just an origin-level namespace (not a secret); the token travels only in the `Authorization: Bearer <token>` header, never in a URL. The fetch wrapper in `src/api/client.js` adds that header to every private request. On a `401` it clears the session and sends the user to the login page with a "session expired" message.
 - **JWT:** signed with HS256, payload contains only the user id as `sub`, default lifetime 24 hours. Changing `JWT_SECRET` invalidates existing tokens.
 - **Passwords:** hashed with bcrypt, cost factor 12. The plain password is never stored or returned. Login compares against a dummy hash when the email is unknown, so both wrong-email and wrong-password attempts take about the same time and return the same `401` message.
-- **Rate limits and headers:** each API group has its own rate limit (see Rate limits); `POST /api/auth/login` and `/register` allow 20 requests per IP per 10 minutes, `/api/health`, `/api/auth/me`, `/api/stats` and `/api/courses` allow 120 per method, and `/api/tasks` allows 180 per method (`429` after that). Express disables `X-Powered-By` and sends `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` on API responses.
+- **Rate limits and headers:** each API group has its own rate limit (see Rate limits); `POST /api/auth/login` and `/register` allow 20 requests per IP per 10 minutes (login also allows 10 per email), `/api/health`, `/api/auth/me`, `/api/stats` and `/api/courses` allow 120 per IP and per user per method (except `/api/health`, which is IP-only), and `/api/tasks` allows 180 per IP and per user per method (`429` after that). Express disables `X-Powered-By` and sends `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` on API responses.
 - **Dates:** day buckets (`dueToday`, `next7Days`, `overdue`, `completedThisWeek`) are calculated from the current date in the server's local time zone. The completed-this-week bucket uses a Monday-to-Sunday week.
 - **CORS:** the API accepts requests only from `CLIENT_ORIGIN` (default `http://localhost:5173`), plus preflight requests.
 - **Seed data:** five courses (CMP301, CMP305, CMP307, CMP309, CMP446) and twelve tasks: three done, one overdue, two due today, four due in the next seven days and the rest later. Due dates are generated relative to the day you run `npm run seed`, so the dashboard always has something in every group before the demo.

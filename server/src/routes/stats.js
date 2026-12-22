@@ -1,11 +1,16 @@
 import { Router } from 'express';
 import db from '../db.js';
-import { rateLimit } from '../rateLimit.js';
+import { rateLimit, userKey } from '../rateLimit.js';
 
 const router = Router();
 const statsLimiter = rateLimit({ scope: 'stats', max: 120 });
+const statsAccountLimiter = rateLimit({
+  scope: 'stats:account',
+  max: 120,
+  keyGenerator: userKey,
+});
 
-router.use(statsLimiter);
+router.use(statsLimiter, statsAccountLimiter);
 
 function localDateString(date) {
   const year = date.getFullYear();
